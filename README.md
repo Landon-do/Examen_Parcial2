@@ -15,3 +15,7 @@ Entradas: parámetros de la función, intervalo [a, b], réplicas n y semilla.
 Salidas: valores aleatorios, alturas, áreas, estimación, error estándar, IC 95 %, comparación con el valor exacto y estudio de convergencia.
 
 
+
+## Enlaces
+- Interfaz web (GitHub Pages): https://landon-do.github.io/examen_parcial2/
+- Notebook en Colab: https://colab.research.google.com/github/Landon-do/examen_parcial2/blob/main/Colab_Parcial2.ipynb
