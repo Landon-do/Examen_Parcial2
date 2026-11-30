@@ -1,6 +1,4 @@
-# Monte Carlo · Área bajo la curva
-
-Optimización Estocástica (MA2004B) · Tec de Monterrey
+# Examen Parcial2
 
 Estima el área bajo una curva con simulación Monte Carlo (método del valor medio):
 `área_i = (b − a)·f(x_i)` con `x_i ~ Uniforme(a, b)`, y la estimación es el promedio de las áreas.
@@ -15,10 +13,4 @@ Funciones: polinomio de grado n, exponencial `a·b^x` y trigonométrica `a1·sen
 Entradas: parámetros de la función, intervalo [a, b], réplicas n y semilla.
 Salidas: valores aleatorios, alturas, áreas, estimación, error estándar, IC 95 %, comparación con el valor exacto y estudio de convergencia.
 
-## Publicar la interfaz en GitHub Pages
-1. Crea un repositorio público en GitHub (por ejemplo `montecarlo-area-curva`) y sube todos estos archivos (botón *Add file → Upload files*).
-2. Ve a *Settings → Pages*. En *Build and deployment* elige *Deploy from a branch*, rama `main`, carpeta `/ (root)` y guarda.
-3. En uno o dos minutos la interfaz queda en `https://TU_USUARIO.github.io/montecarlo-area-curva/`.
 
-## Abrir el notebook en Colab
-`https://colab.research.google.com/github/TU_USUARIO/montecarlo-area-curva/blob/main/notebook/MonteCarlo_Area_Curva.ipynb`
