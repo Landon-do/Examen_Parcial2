@@ -5,7 +5,6 @@ Estima el área bajo una curva con simulación Monte Carlo (método del valor me
 
 - **Interfaz web:** abre `index.html` (o la página de GitHub Pages de este repositorio). Funciona en el navegador, sin instalar nada.
 - **Notebook principal (examen):** `Colab_Parcial2.ipynb` (clases, entrada/salida, gráfica, convergencia con las tres funciones y conclusiones).
-- **Notebook extra:** `MonteCarlo_Area_Curva.ipynb` (versión completa de apoyo).
 - **Clases en Python:** `funciones.py` y `simulador.py`.
 - **Conclusiones de convergencia:** `Conclusiones_convergencia.txt` y `convergencia.png`.
 
