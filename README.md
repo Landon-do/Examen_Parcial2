@@ -16,5 +16,5 @@ Salidas: valores aleatorios, alturas, áreas, estimación, error estándar, IC 9
 
 
 ## Enlaces
-- Interfaz web (GitHub Pages): https://landon-do.github.io/examen_parcial2/
-- Notebook en Colab: https://colab.research.google.com/github/Landon-do/examen_parcial2/blob/main/Colab_Parcial2.ipynb
+- Interfaz web (GitHub Pages): https://landon-do.github.io/Examen_Parcial2/
+- Notebook en Colab: https://colab.research.google.com/github/Landon-do/Examen_Parcial2/blob/main/Colab_Parcial2.ipynb
