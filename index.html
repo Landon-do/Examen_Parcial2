@@ -1,0 +1,301 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Monte Carlo · Área bajo la curva</title>
+<style>
+:root{--bg:#f6f7f9;--card:#fff;--ink:#1c2430;--muted:#6a7482;--line:#dfe3e8;--accent:#1f5fbf;--warn:#c0392b;--orange:#e0a040;--grid:#eceff3}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#14181f;--card:#1c222b;--ink:#e6eaf0;--muted:#9aa5b4;--line:#2c3541;--accent:#6ea2f2;--warn:#ef7a6c;--orange:#e6b05a;--grid:#262e39}}
+:root[data-theme=dark]{--bg:#14181f;--card:#1c222b;--ink:#e6eaf0;--muted:#9aa5b4;--line:#2c3541;--accent:#6ea2f2;--warn:#ef7a6c;--orange:#e6b05a;--grid:#262e39}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+header{padding:16px 20px 4px;display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap}
+h1{font-size:20px;margin:0}
+.sub{color:var(--muted);font-size:13px;margin-top:2px}
+main{display:grid;grid-template-columns:320px 1fr;gap:16px;padding:12px 20px 24px;max-width:1300px;margin:0 auto}
+@media(max-width:860px){main{grid-template-columns:1fr;padding:12px 16px 24px}}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:16px}
+label{display:block;font-size:13px;color:var(--muted);margin:10px 0 3px}
+input,select{width:100%;padding:8px 10px;border:1px solid var(--line);border-radius:7px;background:var(--bg);color:var(--ink);font:inherit}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.hint{font-size:12px;color:var(--muted);margin-top:4px}
+button{font:inherit;cursor:pointer;border-radius:7px;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:9px 12px}
+button.primary{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:600}
+.btns{display:grid;gap:8px;margin-top:16px}
+.tabs{display:flex;gap:4px;border-bottom:1px solid var(--line);margin-bottom:12px;flex-wrap:wrap}
+.tab{border:0;border-bottom:2px solid transparent;border-radius:0;background:none;padding:8px 12px;color:var(--muted)}
+.tab.on{color:var(--ink);border-bottom-color:var(--accent);font-weight:600}
+.view{display:none}.view.on{display:block}
+pre{margin:0;font:13px/1.55 ui-monospace,Menlo,Consolas,monospace;white-space:pre-wrap}
+canvas{width:100%;height:360px;display:block}
+.tbl{max-height:420px;overflow:auto;border:1px solid var(--line);border-radius:8px}
+table{border-collapse:collapse;width:100%;font:13px ui-monospace,Menlo,Consolas,monospace}
+th,td{padding:5px 10px;text-align:right;border-bottom:1px solid var(--line)}
+th{position:sticky;top:0;background:var(--card)}
+.ok{color:#1e8449}.bad{color:var(--warn)}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-bottom:14px}
+.kpi{border:1px solid var(--line);border-radius:8px;padding:10px 12px}
+.kpi b{display:block;font-size:20px}
+.kpi span{font-size:12px;color:var(--muted)}
+.err{color:var(--warn);font-size:13px;min-height:18px;margin-top:10px}
+</style>
+</head>
+<body>
+<header>
+  <div><h1>Monte Carlo · Área bajo la curva</h1>
+  <div class="sub">Optimización Estocástica (MA2004B) · método del valor medio: área<sub>i</sub> = (b−a)·f(x<sub>i</sub>), estimación = promedio de las áreas</div></div>
+  <button id="tema" title="Cambiar tema">Tema claro/oscuro</button>
+</header>
+<main>
+  <section class="panel" aria-label="Parámetros de entrada">
+    <b>Parámetros de entrada</b>
+    <label for="tipo">Tipo de función</label>
+    <select id="tipo">
+      <option value="pol">Polinomio  a₀ + a₁x + … + aₙxⁿ</option>
+      <option value="exp">Exponencial  a·bˣ</option>
+      <option value="trig">Trigonométrica  a₁·sen(b₁x) + a₂·cos(b₂x)</option>
+    </select>
+    <div id="campos"></div>
+    <div class="row">
+      <div><label for="a">Intervalo a</label><input id="a"></div>
+      <div><label for="b">Intervalo b</label><input id="b"></div>
+    </div>
+    <div class="hint">Acepta pi, e, sqrt() y ^ (ej. pi/2)</div>
+    <div class="row">
+      <div><label for="n">Réplicas n</label><input id="n" inputmode="numeric" value="1000"></div>
+      <div><label for="semilla">Semilla</label><input id="semilla" inputmode="numeric" value="2026"></div>
+    </div>
+    <div class="hint">Semilla vacía = aleatoria. Máx. 1,000,000 de réplicas.</div>
+    <div class="btns">
+      <button class="primary" id="sim">Simular</button>
+      <button id="conv">Estudio de convergencia</button>
+      <button id="exp">Exportar valores (CSV)</button>
+    </div>
+    <div class="err" id="err" role="alert"></div>
+  </section>
+
+  <section class="panel" aria-label="Resultados">
+    <div class="tabs" role="tablist">
+      <button class="tab on" data-v="v-res">Resumen</button>
+      <button class="tab" data-v="v-graf">Gráfica</button>
+      <button class="tab" data-v="v-val">Valores generados</button>
+      <button class="tab" data-v="v-conv">Convergencia</button>
+    </div>
+    <div class="view on" id="v-res"><div id="kpis" class="kpis"></div><pre id="resumen">Elige los parámetros y pulsa «Simular».</pre></div>
+    <div class="view" id="v-graf"><canvas id="c-graf"></canvas></div>
+    <div class="view" id="v-val"><div class="hint" id="info-val"></div><div class="tbl"><table id="tabla"></table></div></div>
+    <div class="view" id="v-conv"><canvas id="c-conv"></canvas><pre id="est-conv" style="margin-top:12px"></pre></div>
+  </section>
+</main>
+
+<script>
+/* ===================== Clases de las funciones ===================== */
+class Funcion { evaluar(x){throw 0} integralExacta(a,b){throw 0} texto(){throw 0} }
+const fmt = c => String(+c.toPrecision(6));
+class Polinomio extends Funcion {
+  constructor(coefs){ super(); if(!coefs.length) throw new Error("El polinomio necesita al menos un coeficiente."); this.coefs=coefs; }
+  get grado(){ return this.coefs.length-1; }
+  evaluar(x){ let r=0; for(let k=this.coefs.length-1;k>=0;k--) r=r*x+this.coefs[k]; return r; }
+  prim(x){ return this.coefs.reduce((s,c,k)=>s+c*Math.pow(x,k+1)/(k+1),0); }
+  integralExacta(a,b){ return this.prim(b)-this.prim(a); }
+  texto(){ const p=this.coefs.map((c,k)=>c===0?null:fmt(c)+(k===0?"":k===1?"x":"x^"+k)).filter(Boolean);
+           return "f(x) = "+(p.length?p.join(" + ").replace(/\+ -/g,"- "):"0"); }
+}
+class Exponencial extends Funcion {
+  constructor(a,b){ super(); if(b<=0) throw new Error("En a·b^x la base b debe ser mayor que 0."); this.a=a; this.b=b; }
+  evaluar(x){ return this.a*Math.pow(this.b,x); }
+  integralExacta(a,b){ return this.b===1 ? this.a*(b-a) : this.a*(Math.pow(this.b,b)-Math.pow(this.b,a))/Math.log(this.b); }
+  texto(){ return `f(x) = ${fmt(this.a)} * ${fmt(this.b)}^x`; }
+}
+class Trigonometrica extends Funcion {
+  constructor(a1,b1,a2,b2){ super(); Object.assign(this,{a1,b1,a2,b2}); }
+  evaluar(x){ return this.a1*Math.sin(this.b1*x)+this.a2*Math.cos(this.b2*x); }
+  integralExacta(a,b){
+    const t1=this.b1===0?0:this.a1*(Math.cos(this.b1*a)-Math.cos(this.b1*b))/this.b1;
+    const t2=this.b2===0?this.a2*(b-a):this.a2*(Math.sin(this.b2*b)-Math.sin(this.b2*a))/this.b2;
+    return t1+t2; }
+  texto(){ return `f(x) = ${fmt(this.a1)} sen(${fmt(this.b1)}x) + ${fmt(this.a2)} cos(${fmt(this.b2)}x)`; }
+}
+
+/* ===================== Simulador ===================== */
+const N_MAX = 1000000;
+function mulberry32(seed){ let t=seed>>>0; return function(){ t=(t+0x6D2B79F5)>>>0; let r=Math.imul(t^(t>>>15),1|t); r=(r+Math.imul(r^(r>>>7),61|r))^r; return ((r^(r>>>14))>>>0)/4294967296; }; }
+function crearRng(semilla){ return mulberry32(semilla===null ? Math.floor(Math.random()*2**32) : semilla); }
+
+class ResultadoMC {
+  constructor(f,a,b,n,semilla,xs,alturas,areas){
+    Object.assign(this,{f,a,b,n,semilla,xs,alturas,areas});
+    this.estimacion = areas.reduce((s,v)=>s+v,0)/n;
+    let varz=0; if(n>1){ for(const v of areas) varz+=(v-this.estimacion)**2; varz/=(n-1); }
+    this.errorEstandar = n>1 ? Math.sqrt(varz/n) : 0;
+    this.ic95 = [this.estimacion-1.96*this.errorEstandar, this.estimacion+1.96*this.errorEstandar];
+    this.exacto = f.integralExacta(a,b);
+    this.errorAbs = Math.abs(this.estimacion-this.exacto);
+    this.errorRel = this.exacto!==0 ? this.errorAbs/Math.abs(this.exacto) : NaN;
+    this.exactoEnIC = this.ic95[0]<=this.exacto && this.exacto<=this.ic95[1];
+  }
+  trayectoria(puntos=400){
+    const paso=Math.max(1,Math.floor(this.n/puntos)); let s=0; const out=[];
+    for(let i=1;i<=this.n;i++){ s+=this.areas[i-1]; if(i%paso===0||i===this.n) out.push([i,s/i]); }
+    return out;
+  }
+  resumen(){
+    const d=v=>v.toFixed(6);
+    return [`Función: ${this.f.texto()}`,
+      `Intervalo [a, b] = [${+this.a.toPrecision(6)}, ${+this.b.toPrecision(6)}]`,
+      `Réplicas (n) = ${this.n}    Semilla = ${this.semilla===null?"aleatoria":this.semilla}`, "",
+      `Estimación Monte Carlo de la integral = ${d(this.estimacion)}`,
+      `Error estándar                        = ${d(this.errorEstandar)}`,
+      `Intervalo de confianza 95%            = [${d(this.ic95[0])}, ${d(this.ic95[1])}]`, "",
+      `Valor exacto (para comparar)          = ${d(this.exacto)}`,
+      `Error absoluto                        = ${d(this.errorAbs)}`,
+      `Error relativo                        = ${(this.errorRel*100).toFixed(4)} %`,
+      `El valor exacto ${this.exactoEnIC?"SÍ":"NO"} cae dentro del IC 95%.`].join("\n");
+  }
+}
+class SimuladorMonteCarlo {
+  constructor(f,a,b,n,semilla=null){
+    if(!(a<b)) throw new Error("El intervalo debe cumplir a < b.");
+    if(!Number.isInteger(n)||n<1||n>N_MAX) throw new Error(`El número de réplicas debe ser un entero entre 1 y ${N_MAX.toLocaleString("es-MX")}.`);
+    Object.assign(this,{f,a,b,n,semilla});
+  }
+  ejecutar(){
+    const rng=crearRng(this.semilla), ancho=this.b-this.a, n=this.n;
+    const xs=new Float64Array(n), hs=new Float64Array(n), ar=new Float64Array(n);
+    for(let i=0;i<n;i++){ xs[i]=this.a+ancho*rng(); hs[i]=this.f.evaluar(xs[i]); ar[i]=ancho*hs[i]; }
+    return new ResultadoMC(this.f,this.a,this.b,n,this.semilla,xs,hs,ar);
+  }
+}
+function estudioConvergencia(f,a,b,ns=[10,100,1000,10000,100000],reps=20,semilla=2026){
+  const exacto=f.integralExacta(a,b), rng=crearRng(semilla), ancho=b-a, filas=[];
+  for(const n of ns){ let tot=0;
+    for(let r=0;r<reps;r++){ let s=0; for(let i=0;i<n;i++) s+=f.evaluar(a+ancho*rng()); tot+=Math.abs(ancho*s/n-exacto); }
+    filas.push([n,tot/reps]); }
+  const X=filas.map(([n])=>Math.log10(n)), Y=filas.map(([,e])=>Math.log10(Math.max(e,1e-300)));
+  const mx=X.reduce((s,v)=>s+v,0)/X.length, my=Y.reduce((s,v)=>s+v,0)/Y.length;
+  const pend=X.reduce((s,x,i)=>s+(x-mx)*(Y[i]-my),0)/X.reduce((s,x)=>s+(x-mx)**2,0);
+  return {filas,pend};
+}
+
+/* ===================== Interfaz ===================== */
+const $=id=>document.getElementById(id);
+const TIPOS={
+  pol:[["Coeficientes a₀ a₁ … aₙ","coefs","1 2 3"]],
+  exp:[["a","ea","2"],["b (base, > 0)","eb","1.5"]],
+  trig:[["a₁","a1","2"],["b₁","b1","1"],["a₂","a2","1"],["b₂","b2","2"]],
+};
+const INTERVALO={pol:["0","2"],exp:["0","3"],trig:["0","pi"]};
+let res=null, conv=null;
+
+function numero(txt){
+  let t=String(txt).trim().replace(/π/g,"pi").replace(/\^/g,"**");
+  if(!t||!/^[0-9a-z+\-*/().\s]+$/.test(t)) throw new Error(`Valor no válido: «${txt}»`);
+  t=t.replace(/(?<![0-9a-z.])e(?![0-9a-z])/g,"Math.E").replace(/\bpi\b/g,"Math.PI").replace(/\bsqrt\b/g,"Math.sqrt");
+  if(/[a-z]/.test(t.replace(/Math\.(E|PI|sqrt)/g,"").replace(/[0-9]e[+-]?[0-9]/g,""))) throw new Error(`Valor no válido: «${txt}»`);
+  let v; try{ v=Function('"use strict";return ('+t+')')(); }catch(e){ throw new Error(`Valor no válido: «${txt}»`); }
+  if(typeof v!=="number"||!isFinite(v)) throw new Error(`Valor no válido: «${txt}»`);
+  return v;
+}
+function pintarCampos(){
+  const t=$("tipo").value; $("campos").innerHTML=TIPOS[t].map(([l,id,v])=>`<label for="${id}">${l}</label><input id="${id}" value="${v}">`).join("");
+  [$("a").value,$("b").value]=INTERVALO[t];
+}
+function leer(){
+  const t=$("tipo").value; let f;
+  if(t==="pol") f=new Polinomio($("coefs").value.trim().split(/[,\s;]+/).filter(Boolean).map(numero));
+  else if(t==="exp") f=new Exponencial(numero($("ea").value),numero($("eb").value));
+  else f=new Trigonometrica(numero($("a1").value),numero($("b1").value),numero($("a2").value),numero($("b2").value));
+  const a=numero($("a").value), b=numero($("b").value);
+  const ntxt=$("n").value.replace(/[,\s]/g,""); if(!/^\d+$/.test(ntxt)) throw new Error("Las réplicas deben ser un número entero.");
+  const s=$("semilla").value.trim(); if(s&&!/^-?\d+$/.test(s)) throw new Error("La semilla debe ser un entero (o vacía).");
+  return {f,a,b,n:parseInt(ntxt,10),semilla:s?parseInt(s,10):null};
+}
+function color(v){ return getComputedStyle(document.documentElement).getPropertyValue(v).trim(); }
+
+function trazar(cv,{series=[],xlim,ylim,titulo,xlab,ylab,verticales=[],hlineas=[],logx=false,leyenda=[]}){
+  const dpr=window.devicePixelRatio||1, W=cv.clientWidth, H=cv.clientHeight;
+  cv.width=W*dpr; cv.height=H*dpr; const g=cv.getContext("2d"); g.scale(dpr,dpr); g.clearRect(0,0,W,H);
+  const L=62,R=26,T=30,B=42; let [x0,x1]=xlim, [y0,y1]=ylim;
+  if(y1===y0){y0-=1;y1+=1;} const pad=.06*(y1-y0); y0-=pad; y1+=pad;
+  const px=x=>logx?L+(Math.log10(x)-Math.log10(x0))/(Math.log10(x1)-Math.log10(x0))*(W-L-R):L+(x-x0)/(x1-x0)*(W-L-R);
+  const py=y=>H-B-(y-y0)/(y1-y0)*(H-T-B);
+  const ink=color("--ink"), mut=color("--muted"), grid=color("--grid");
+  g.font="11px system-ui"; g.textBaseline="middle";
+  g.strokeStyle=grid; g.fillStyle=mut;
+  const xt=logx?Array.from({length:Math.floor(Math.log10(x1))-Math.ceil(Math.log10(x0))+1},(_,i)=>10**(Math.ceil(Math.log10(x0))+i)):Array.from({length:6},(_,i)=>x0+i*(x1-x0)/5);
+  g.textAlign="center"; for(const v of xt){ g.beginPath(); g.moveTo(px(v),T); g.lineTo(px(v),H-B); g.stroke(); g.fillText(+v.toPrecision(4),px(v),H-B+13); }
+  g.textAlign="right"; for(let i=0;i<6;i++){ const v=y0+i*(y1-y0)/5; g.beginPath(); g.moveTo(L,py(v)); g.lineTo(W-R,py(v)); g.stroke(); g.fillText(+v.toPrecision(4),L-6,py(v)); }
+  g.strokeStyle=mut; g.strokeRect(L,T,W-L-R,H-T-B);
+  if(y0<0&&y1>0){ g.strokeStyle=ink; g.globalAlpha=.5; g.beginPath(); g.moveTo(L,py(0)); g.lineTo(W-R,py(0)); g.stroke(); g.globalAlpha=1; }
+  g.save(); g.beginPath(); g.rect(L,T,W-L-R,H-T-B); g.clip();
+  for(const [x,ya,yb,c] of verticales){ g.strokeStyle=c; g.beginPath(); g.moveTo(px(x),py(ya)); g.lineTo(px(x),py(yb)); g.stroke(); }
+  for(const [y,c,dash] of hlineas){ g.strokeStyle=c; g.lineWidth=2; g.setLineDash(dash||[]); g.beginPath(); g.moveTo(L,py(y)); g.lineTo(W-R,py(y)); g.stroke(); g.setLineDash([]); g.lineWidth=1; }
+  for(const [pts,c,w] of series){ g.strokeStyle=c; g.lineWidth=w; g.beginPath(); pts.forEach(([x,y],i)=>i?g.lineTo(px(x),py(y)):g.moveTo(px(x),py(y))); g.stroke(); g.lineWidth=1; }
+  g.restore();
+  g.fillStyle=ink; g.textAlign="center"; g.font="bold 12px system-ui"; g.fillText(titulo,W/2,14);
+  g.font="11px system-ui"; g.fillStyle=mut; g.fillText(xlab,W/2,H-8);
+  g.save(); g.translate(12,H/2); g.rotate(-Math.PI/2); g.fillText(ylab,0,0); g.restore();
+  g.textAlign="left"; leyenda.forEach(([t,c],i)=>{ g.fillStyle=c; g.fillRect(L+8,T+8+i*16,18,3); g.fillStyle=ink; g.fillText(t,L+32,T+10+i*16); });
+}
+function dibujar(){
+  if(!res) return;
+  const {f,a,b}=res, acc=color("--accent"), warn=color("--warn"), org=color("--orange");
+  const curva=Array.from({length:301},(_,i)=>{const x=a+(b-a)*i/300; return [x,f.evaluar(x)];});
+  const m=Math.min(60,res.n), ys=curva.map(p=>p[1]).concat([0],Array.from(res.alturas.slice(0,m)));
+  trazar($("c-graf"),{series:[[curva,acc,3]],xlim:[a,b],ylim:[Math.min(...ys),Math.max(...ys)],
+    titulo:"f(x), alturas aleatorias y altura promedio",xlab:"x",ylab:"f(x)",
+    verticales:Array.from({length:m},(_,i)=>[res.xs[i],0,res.alturas[i],org]),
+    hlineas:[[res.estimacion/(b-a),warn]],
+    leyenda:[["f(x)",acc],["alturas f(x_i) (primeras 60)",org],["altura promedio (rectángulo = estimación)",warn]]});
+  const tr=res.trayectoria(), x0=Math.max(1,tr[0][0]), ys2=tr.map(p=>p[1]).concat([res.exacto]);
+  trazar($("c-conv"),{series:[[tr,acc,2]],xlim:[x0,Math.max(res.n,x0*10)],ylim:[Math.min(...ys2),Math.max(...ys2)],logx:true,
+    titulo:"Estimación acumulada vs. número de réplicas",xlab:"n (escala log)",ylab:"estimación",
+    hlineas:[[res.exacto,warn,[6,3]]],leyenda:[["estimación Monte Carlo",acc],["valor exacto",warn]]});
+}
+function simular(){
+  $("err").textContent="";
+  try{
+    const {f,a,b,n,semilla}=leer(); res=new SimuladorMonteCarlo(f,a,b,n,semilla).ejecutar();
+  }catch(e){ $("err").textContent=e.message; return; }
+  const r=res;
+  $("kpis").innerHTML=[["Estimación",r.estimacion.toFixed(4)],["Valor exacto",r.exacto.toFixed(4)],["Error absoluto",r.errorAbs.toFixed(4)],
+    ["IC 95%",`[${r.ic95[0].toFixed(3)}, ${r.ic95[1].toFixed(3)}]`]].map(([k,v])=>`<div class="kpi"><b>${v}</b><span>${k}</span></div>`).join("");
+  $("resumen").textContent=r.resumen();
+  const MAX=1000, m=Math.min(MAX,r.n);
+  $("tabla").innerHTML="<thead><tr><th>i</th><th>x_i (aleatorio)</th><th>altura f(x_i)</th><th>área (b−a)·f(x_i)</th></tr></thead><tbody>"+
+    Array.from({length:m},(_,i)=>`<tr><td>${i+1}</td><td>${r.xs[i].toFixed(6)}</td><td>${r.alturas[i].toFixed(6)}</td><td>${r.areas[i].toFixed(6)}</td></tr>`).join("")+"</tbody>";
+  $("info-val").textContent=`Mostrando ${m} de ${r.n.toLocaleString("es-MX")} filas. El CSV exportado contiene todas.`;
+  dibujar();
+}
+function convergencia(){
+  $("err").textContent="";
+  let params; try{ params=leer(); }catch(e){ $("err").textContent=e.message; return; }
+  $("est-conv").textContent="Calculando… (20 repeticiones por cada n)";
+  if(!res){ try{ res=new SimuladorMonteCarlo(params.f,params.a,params.b,Math.min(params.n,100000),params.semilla).ejecutar(); }catch(e){ $("err").textContent=e.message; return; } dibujar(); }
+  mostrar("v-conv");
+  setTimeout(()=>{
+    const {filas,pend}=estudioConvergencia(params.f,params.a,params.b,undefined,20,params.semilla??2026);
+    const l=["Estudio de convergencia (20 repeticiones por cada n)","","          n   error abs. medio   error·raíz(n)"];
+    for(const [n,e] of filas) l.push(`${n.toLocaleString("es-MX").padStart(11)}   ${e.toFixed(6).padStart(16)}   ${(e*Math.sqrt(n)).toFixed(4).padStart(13)}`);
+    l.push("",`Pendiente log-log del error = ${pend.toFixed(3)}   (teórica: −0.5)`,
+      "CONCLUSIÓN: "+(pend>-0.65&&pend<-0.35?"SÍ hay convergencia: el error baja ~ 1/√n; para dividir el error entre 10 se necesitan 100 veces más réplicas.":"La pendiente se aleja de −0.5; revisa los parámetros o prueba otra semilla."));
+    $("est-conv").textContent=l.join("\n");
+  },30);
+}
+function exportar(){
+  if(!res){ $("err").textContent="Primero ejecuta una simulación."; return; }
+  const l=["i,x_i,altura_f(x_i),area_(b-a)*f(x_i)"]; for(let i=0;i<res.n;i++) l.push(`${i+1},${res.xs[i]},${res.alturas[i]},${res.areas[i]}`);
+  const url=URL.createObjectURL(new Blob([l.join("\n")],{type:"text/csv"})); const a=document.createElement("a");
+  a.href=url; a.download="resultados_montecarlo.csv"; a.click(); URL.revokeObjectURL(url);
+}
+function mostrar(id){ document.querySelectorAll(".view").forEach(v=>v.classList.toggle("on",v.id===id)); document.querySelectorAll(".tab").forEach(t=>t.classList.toggle("on",t.dataset.v===id)); if(id==="v-graf"||id==="v-conv") dibujar(); }
+document.querySelectorAll(".tab").forEach(t=>t.onclick=()=>mostrar(t.dataset.v));
+$("tipo").onchange=()=>{ pintarCampos(); };
+$("sim").onclick=simular; $("conv").onclick=convergencia; $("exp").onclick=exportar;
+$("tema").onclick=()=>{ const d=document.documentElement; const oscuro=getComputedStyle(d).getPropertyValue("--bg").trim()==="#14181f"; d.dataset.theme=oscuro?"light":"dark"; dibujar(); };
+window.addEventListener("resize",dibujar);
+pintarCampos();
+</script>
+</body>
+</html>

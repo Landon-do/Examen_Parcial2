@@ -1,0 +1,31 @@
+CONCLUSIONES - CONVERGENCIA DEL METODO MONTE CARLO (area bajo la curva)
+
+Se estimo la integral de tres funciones con el metodo del valor medio (x_i uniformes en [a,b],
+area_i = (b-a) f(x_i), estimacion = promedio de las areas). Semilla 2026.
+
+Resultados con n = 100,000 replicas:
+  f(x) = 1 + 2x + 3x^2         en [0, 2]    exacto 14.0000   estimado 13.9659   error 0.0341
+  f(x) = 2 * 1.5^x             en [0, 3]    exacto 11.7149   estimado 11.7003   error 0.0146
+  f(x) = 2 sen(x) + cos(2x)    en [0, pi]   exacto  4.0000   estimado  4.0018   error 0.0018
+
+Estudio de convergencia (error absoluto medio de 50 repeticiones, n = 10, 100, 1,000, 10,000, 100,000):
+  Polinomio:      2.73 -> 0.81 -> 0.29 -> 0.076 -> 0.023     pendiente log-log = -0.52
+  Exponencial:    1.18 -> 0.35 -> 0.13 -> 0.033 -> 0.010     pendiente log-log = -0.52
+  Trigonometrica: 0.122 -> 0.041 -> 0.015 -> 0.0048 -> 0.0015  pendiente log-log = -0.48
+
+CONCLUSIONES
+1. SI existe convergencia. En las tres funciones la estimacion se acerca al valor exacto al crecer n
+   (la curva de estimacion acumulada se estabiliza alrededor de la linea del valor exacto).
+2. La convergencia es de orden 1/raiz(n): la pendiente log-log del error es cercana a -0.5 en los tres
+   casos (teorica: -0.5). Para reducir el error a la decima parte hacen falta 100 veces mas replicas.
+3. Es una convergencia lenta pero no depende de la forma de la funcion: el mismo orden aparece en
+   polinomio, exponencial y trigonometrica. El tamano del error depende de que tanto varia f en [a,b]
+   (por eso la trigonometrica tuvo errores mas pequenos que las otras dos).
+4. La estimacion es aleatoria: con n pequeno puede alejarse (p. ej. n = 100 dio 14.84 contra 14.00 exacto).
+   Por eso se reporta el error estandar y el intervalo de confianza al 95%. En unos pocos casos el IC no
+   contuvo al valor exacto (trigonometrica con n = 100 y 1,000), lo cual es esperable: un IC al 95%
+   falla en alrededor de 1 de cada 20 corridas.
+5. Cambiar la semilla cambia los numeros aleatorios y por tanto la estimacion, pero no la conclusion.
+6. Limitaciones: es un metodo de estimacion (no da el valor exacto) y, para integrales de una variable,
+   los metodos numericos clasicos (trapecio, Simpson) son mas rapidos. Monte Carlo se vuelve
+   competitivo en dimension alta, donde su orden 1/raiz(n) no depende del numero de dimensiones.
